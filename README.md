@@ -68,12 +68,32 @@ escrow, like/comment/save — but cannot list paid items.
 | Seller Dashboard | Per-user sales, fee breakdown, escrow-locked, withdrawable payout, withdraw |
 | Bottom dock | Home · Shots · Create (+) · Shop · Cart with badge |
 
+## Backend sync (multi-device)
+
+`server.js` is a zero-dependency Node backend: serves the site and keeps one shared
+database (`server-db.json`, gitignored) for everyone.
+
+```bash
+node server.js        # http://127.0.0.1:8125  (PORT=8000 node server.js to change)
+```
+
+- `GET /api/health`, `GET /api/state` — pull shared state
+- `POST /api/auth/google` — real Google credential verified via Google tokeninfo;
+  demo profile mode when `DEMO_AUTH` is not `0`
+- `POST /api/state` (Bearer token) — push state; **non-admin pushes cannot change
+  settings, roles, verification status, or reviewed orders** (server-side protection)
+
+Frontend auto-detects the backend on its own origin; on GitHub Pages (no backend)
+it falls back to per-browser local mode. Admin Panel also has **Export/Import
+backup** (JSON) to move data between devices manually.
+
 ## Files
 
 - `index.html` — layout, top bar, dock, auth modal, admin panel, checkout/verify/create modals
 - `style.css` — Threads-inspired styling, responsive
 - `app.js` — database (users/listings/posts/orders/verifications/settings), auth, admin, escrow logic
-- `config.js` — `ADMIN_EMAIL`, `GOOGLE_CLIENT_ID`
+- `config.js` — `ADMIN_EMAIL`, `GOOGLE_CLIENT_ID`, `SERVER_SYNC`
+- `server.js` — backend API + static hosting (see Backend sync above)
 
 > Demo note: data lives in each visitor's browser (localStorage), so admin actions
 > are per-browser in this demo build. For real multi-device production, move the
