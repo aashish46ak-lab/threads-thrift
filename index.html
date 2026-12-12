@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>threads.thrift — Verified Thrift &amp; Social Commerce</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧵</text></svg>">
+<meta name="description" content="Threads-style outfit feed + scam-free verified thrift marketplace with escrow payments and a Cart Fashion View outfit canvas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="feed">
+
+<!-- ═══════════ TOP BAR ═══════════ -->
+<header class="topbar">
+  <a class="logo" href="#" id="logoHome" aria-label="threads.thrift home">
+    <svg class="logo-mark" viewBox="0 0 48 48" fill="none" stroke="#111" stroke-width="3.4" stroke-linecap="round">
+      <path d="M24 6c-9 0-15 7-15 16 0 8 5 14 12 15 5 .7 9-2 10-6 .8-3.8-2.5-6.8-6-6.2-3 .5-4.6 3.4-3.4 6"/>
+      <path d="M24 6c5 0 9 3 10 8 1.4 6.5-2 12-8 13-4 .7-7-1-8-4"/>
+      <path d="M33 10c4 5 5 11 2 17"/>
+    </svg>
+    <span>threads.thrift</span>
+  </a>
+
+  <div class="mode-switch" role="tablist" aria-label="Feed or Shop">
+    <button class="mode-btn active" id="modeFeed" role="tab">Feed</button>
+    <button class="mode-btn" id="modeShop" role="tab">Shop</button>
+  </div>
+
+  <label class="search-wrap">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="searchInput" type="search" placeholder="Search verified thrift, outfits, or brands..." autocomplete="off">
+  </label>
+
+  <div class="top-actions">
+    <button class="icon-btn" id="bellBtn" aria-label="Notifications">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>
+      <span class="dot"></span>
+    </button>
+    <button class="icon-btn" id="dmBtn" aria-label="Messages">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+    </button>
+    <button class="avatar-btn hidden" id="topAvatar" aria-label="Your profile">
+      <img id="topAvatarImg" src="https://i.pravatar.cc/80?img=12" alt="Your profile">
+      <span class="online"></span>
+    </button>
+    <button class="signin-btn" id="signInBtn"><span class="g-logo">G</span> Sign in</button>
+    <button class="create-top-btn" id="createTopBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Create
+    </button>
+  </div>
+
+  <div class="notif-pop hidden" id="notifPop">
+    <h4>Notifications</h4>
+    <div class="notif"><img src="https://i.pravatar.cc/60?img=32" alt=""><p><b>nepal_vintage_thrift</b> replied: “Yes, heavy cotton corduroy with lining!”</p><span>2h</span></div>
+    <div class="notif"><img src="https://i.pravatar.cc/60?img=47" alt=""><p><b>priya.stha</b> liked your saved fit “Olive Baggy Cargo”</p><span>4h</span></div>
+    <div class="notif"><span class="notif-ico">🔒</span><p><b>Escrow:</b> Rs. 2,750 held securely for order TT-1042 until delivery.</p><span>1d</span></div>
+  </div>
+</header>
+<div class="announce hidden" id="announceBanner"></div>
+
+<!-- ═══════════ LAYOUT ═══════════ -->
+<main class="layout">
+
+  <!-- LEFT -->
+  <aside class="left">
+    <div class="profile-mini">
+      <img id="profileImg" src="https://i.pravatar.cc/100?img=5" alt="Profile">
+      <div>
+        <strong><span id="profileName">Guest Explorer</span> <span class="verified hidden" id="myVerifiedBadge" title="Verified Seller • Escrow Protected">✓</span></strong>
+        <span id="profileHandle">@guest — sign in to post, buy &amp; sell</span>
+        <em class="seller-tag hidden" id="mySellerTag">Verified Seller • Escrow Protected</em>
+      </div>
+    </div>
+
+    <nav class="side-nav">
+      <button class="side-link active" data-nav="following">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Following (<span id="followingCount">184</span>)</span>
+      </button>
+      <button class="side-link" data-nav="saved">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        Saved Fits <span class="count-pill" id="savedCount">2</span>
+      </button>
+      <button class="side-link" data-nav="near">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        Sellers Near You
+      </button>
+      <button class="side-link" data-nav="calendar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        Thrift Drop Calendar
+      </button>
+    </nav>
+
+    <div class="side-divider"></div>
+
+    <p class="side-label">SELLER</p>
+    <nav class="side-nav">
+      <button class="side-link" id="openDashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
+        Seller Dashboard
+      </button>
+      <button class="side-link" id="openVerify">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span id="verifyLinkText">Become a Verified Seller</span>
+        <span class="verified hidden" id="verifyCheck">✓</span>
+      </button>
+    </nav>
+
+    <button class="side-link hidden admin-link" id="openAdminBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><path d="m9.5 16 2 2 3.5-4"/></svg>
+      <span>👑 Admin Panel <small class="admin-sub">Owner only</small></span>
+    </button>
+    <button class="side-link hidden" id="logoutBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Sign out
+    </button>
+
+    <button class="escrow-card" id="escrowCardMini">
+      <span class="escrow-ico">🛡️</span>
+      <span>
+        <strong>Escrow Protected</strong>
+        <small>Funds held until delivery is confirmed. Platform fee is just <span class="js-fee">5%</span>.</small>
+        <small class="mini-money">Withdrawable: <b id="miniWithdrawable">Rs. 31,800</b></small>
+      </span>
+      <span class="chev">›</span>
+    </button>
+
+    <p class="left-foot">Verified sellers only • Lalitpur · Kathmandu · Pokhara</p>
+  </aside>
+
+  <!-- CENTER -->
+  <section class="center" id="centerCol">
+
+    <!-- FEED -->
+    <div class="view" id="view-feed">
+      <div class="panel feed-panel">
+        <div class="composer">
+          <img src="https://i.pravatar.cc/80?img=12" alt="">
+          <button class="composer-input" id="composerOpen">Share a fit, drop a thrift find…</button>
+          <button class="mini-btn" id="composerListBtn">＋ List item</button>
+        </div>
+        <div class="feed-filter-row hidden" id="feedFilterRow">
+          <span id="feedFilterText"></span><button id="clearFeedFilter">Clear ×</button>
+        </div>
+        <div id="feedList"></div>
+        <div class="empty-state hidden" id="feedEmpty">
+          <div class="empty-ico">🔍</div><h3>No posts match your search</h3><p>Try “corduroy”, “cargo” or a seller name.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHOP -->
+    <div class="view hidden" id="view-shop">
+      <div class="panel shop-panel">
+        <div class="shop-head">
+          <div>
+            <h2 id="shopTitle">Shop <span class="badge-verified">✓ Verified thrift</span></h2>
+            <p>1-of-1 pieces from verified sellers near you. No DM hunting — add to cart right here.</p>
+          </div>
+          <span class="results-count" id="shopCount"></span>
+        </div>
+        <div class="filter-chips" id="filterChips"></div>
+        <div class="filter-row">
+          <label>Size
+            <select id="sizeFilter"><option value="">All sizes</option><option>S</option><option>M</option><option>L</option><option>42 UK</option></select>
+          </label>
+          <label>Condition
+            <select id="condFilter"><option value="0">Any condition</option><option value="9">9.0+</option><option value="9.5">9.5+</option></select>
+          </label>
+          <label>Sort
+            <select id="sortSel"><option value="featured">Featured</option><option value="low">Price · low → high</option><option value="high">Price · high → low</option><option value="cond">Best condition</option></select>
+          </label>
+        </div>
+        <div class="shop-grid" id="shopGrid"></div>
+        <div class="empty-state hidden" id="shopEmpty">
+          <div class="empty-ico">👕</div><h3>Nothing here yet</h3><p>No items match these filters. Try clearing them.</p>
+          <button class="btn-secondary" id="clearFilters">Clear filters</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHOTS / REELS -->
+    <div class="view hidden" id="view-shots">
+      <div class="shots-head"><h2>Shots</h2><p>Short vertical outfit clips from verified sellers. Tap a piece to add it straight to your cart.</p></div>
+      <div id="reelsList"></div>
+    </div>
+
+    <!-- SELLER DASHBOARD -->
+    <div class="view hidden" id="view-dashboard">
+      <div class="panel dash-panel">
+        <div class="dash-head">
+          <div><h2>Seller Dashboard</h2><p>@aman_thp · <span id="dashVerifyStatus">Not verified yet</span></p></div>
+          <button class="btn-black" id="dashVerifyBtn">Get Verified ✓</button>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat"><span>Total sales</span><strong id="statSales">Rs. 48,250</strong><small id="statSalesOrders">18 completed orders</small></div>
+          <div class="stat"><span>Platform fee (<span class="js-fee">5%</span>)</span><strong id="statFee">Rs. 2,413</strong><small>Deducted on delivery confirmation</small></div>
+          <div class="stat warn"><span>Escrow-locked balance</span><strong id="statEscrow">Rs. 2,750</strong><small>Held until buyers confirm delivery</small></div>
+          <div class="stat good"><span>Withdrawable payout</span><strong id="statWithdrawable">Rs. 31,800</strong><small><span class="js-seller-pct">95%</span> of completed sales, ready now</small></div>
+        </div>
+
+        <div class="fee-bar-wrap">
+          <div class="fee-bar-head"><span>How every sale splits</span><b id="feeBarText">Seller 95% · Platform 5%</b></div>
+          <div class="fee-bar"><i class="seller-part" style="flex:95"></i><i class="platform-part" style="flex:5"></i></div>
+          <div class="fee-legend"><span><i class="dot-s"></i> Seller payout wallet (<span class="js-seller-pct">95%</span>)</span><span><i class="dot-p"></i> threads.thrift commission (<span class="js-fee">5%</span>)</span></div>
+        </div>
+
+        <h3 class="dash-sec">Orders in escrow</h3>
+        <div id="escrowOrders"></div>
+
+        <div class="dash-row-head"><h3 class="dash-sec">Payout history</h3><button class="btn-black sm" id="withdrawBtn">Withdraw payout</button></div>
+        <div class="table-wrap"><table class="dash-table">
+          <thead><tr><th>Date</th><th>Order</th><th>Sale</th><th>Fee <span class="js-fee">5%</span></th><th>You received</th><th>Status</th></tr></thead>
+          <tbody id="payoutBody"></tbody>
+        </table></div>
+        <p class="dash-note">🔒 Money is released only after the buyer confirms delivery — that’s what keeps scams out.</p>
+      </div>
+    </div>
+
+    <!-- ADMIN PANEL (platform owner only) -->
+    <div class="view hidden" id="view-admin">
+      <div class="panel dash-panel admin-panel">
+        <div class="dash-head">
+          <div>
+            <h2>👑 Admin Panel</h2>
+            <p>Platform Owner · <b>aashish46ak@gmail.com</b> · kaslai verify garne, kaslai suspend, kun listing rakhne/hatne — sabai yahi bata. Kei pani hardcoded chhaina: settings pani yahi bata badlincha.</p>
+          </div>
+          <span class="pill-admin big">FULL CONTROL</span>
+        </div>
+
+        <div class="stat-grid" id="adminStats"></div>
+
+        <h3 class="dash-sec">⏳ Verification Queue — approve / reject</h3>
+        <div id="verifyQueue"></div>
+        <h4 class="admin-subhead">Recently reviewed</h4>
+        <div id="verifyHistory"></div>
+
+        <h3 class="dash-sec" style="margin-top:22px">Platform Settings (live apply huncha)</h3>
+        <form id="adminSettingsForm" class="settings-box">
+          <label>Platform fee %
+            <input id="setFee" type="number" min="0" max="30" step="0.5" required>
+          </label>
+          <label>Delivery fee (Rs.)
+            <input id="setDelivery" type="number" min="0" step="10" required>
+          </label>
+          <label class="grow">Announcement banner (khali = hide)
+            <input id="setAnnounce" type="text" maxlength="140" placeholder="e.g. Dashain Sale — sabai verified thrift ma 10% off!">
+          </label>
+          <button class="btn-black" type="submit">Save Settings</button>
+        </form>
+
+        <h3 class="dash-sec" style="margin-top:22px">Users</h3>
+        <div class="table-wrap"><table class="dash-table">
+          <thead><tr><th>User</th><th>Email / Handle</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="usersTableBody"></tbody>
+        </table></div>
+
+        <h3 class="dash-sec">Listings</h3>
+        <div class="table-wrap"><table class="dash-table">
+          <thead><tr><th>Item</th><th>Seller</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="listingsTableBody"></tbody>
+        </table></div>
+
+        <h3 class="dash-sec">Orders &amp; Escrow</h3>
+        <div class="table-wrap"><table class="dash-table">
+          <thead><tr><th>Order</th><th>Buyer</th><th>Seller / Items</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="ordersTableBody"></tbody>
+        </table></div>
+
+        <div class="dash-row-head"><h3 class="dash-sec">Activity Log</h3><button class="btn-danger sm" data-admin-action="reset-demo" data-key="">Reset demo data</button></div>
+        <div id="activityList"></div>
+        <p class="dash-note">Sabai data browser ko localStorage database ma save huncha — user le post/list garne, admin le approve garne, settings badalne sabai yei session/process ma live dekhcha.</p>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- RIGHT · CART -->
+  <aside class="right" id="cartPanel">
+    <div class="panel cart-panel" id="cartCard">
+      <div class="cart-head">
+        <div>
+          <h2 id="cartTitle">Cart: Fashion View</h2>
+          <p id="cartSub">Your Curated Outfit Canvas</p>
+        </div>
+        <span class="cart-count-badge" id="cartCountBadge">4 items</span>
+      </div>
+
+      <div class="cart-toggle" role="tablist" aria-label="Cart view mode">
+        <button class="cart-toggle-btn" id="toggleList">List View</button>
+        <button class="cart-toggle-btn active" id="toggleFashion">Fashion View</button>
+      </div>
+
+      <!-- Fashion canvas -->
+      <div id="fashionCanvasWrap">
+        <div class="fashion-canvas" id="fashionCanvas"></div>
+        <div class="match-row">
+          <div class="match-bar"><i id="matchBarFill"></i></div>
+          <span id="matchText">Outfit Match: 92% · Total 4 items</span>
+        </div>
+        <p class="match-hint" id="matchHint"></p>
+      </div>
+
+      <!-- List view -->
+      <div id="listViewWrap" class="hidden"><div id="cartList"></div></div>
+
+      <div class="totals-box">
+        <div class="t-row"><span>Subtotal:</span><b id="tSubtotal">Rs. 5,400</b></div>
+        <div class="t-row"><span>Delivery:</span><b id="tDelivery">Rs. 150</b></div>
+        <div class="t-row split" id="tSplit"><span>Seller receives (<span class="js-seller-pct">95%</span>):</span><b id="tSellerGet">Rs. 5,130</b></div>
+        <div class="t-row split fee"><span>Platform fee (<span class="js-fee">5%</span>):</span><b id="tFee">Rs. 270</b></div>
+        <div class="t-row grand"><span>Total:</span><b id="tTotal">Rs. 5,550</b></div>
+      </div>
+
+      <button class="btn-checkout" id="checkoutBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Proceed to Escrow Protected Checkout
+      </button>
+      <p class="escrow-note">🔒 Funds held in Escrow until item delivered &amp; verified</p>
+      <div class="pay-methods"><span>eSewa</span><span>Khalti</span><span>Card</span><span>Bank</span></div>
+    </div>
+  </aside>
+</main>
+
+<!-- ═══════════ BOTTOM DOCK ═══════════ -->
+<nav class="dock" aria-label="Main">
+  <button class="dock-btn active" data-dock="feed">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V21h-6v-6H9v6H3z"/></svg><span>Home</span>
+  </button>
+  <button class="dock-btn" data-dock="shots">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="m10.5 9.5 4 2.5-4 2.5z" fill="currentColor" stroke="none"/></svg><span>Shots</span>
+  </button>
+  <button class="dock-create" id="dockCreate" aria-label="Create drop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+  <button class="dock-btn" data-dock="shop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h15l-1.5 9h-12z"/><path d="M6 7L5 3H2"/><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/></svg><span>Shop</span>
+  </button>
+  <button class="dock-btn" data-dock="cart">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 4 6v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6L18 2"/><path d="M4 6h16M16 10a4 4 0 0 1-8 0"/></svg>
+    <span>Cart</span><span class="dock-badge" id="dockBadge">4</span>
+  </button>
+</nav>
+
+<!-- ═══════════ CREATE MODAL ═══════════ -->
+<div class="overlay hidden" id="createOverlay">
+  <div class="modal">
+    <button class="modal-x" data-close="createOverlay">×</button>
+    <h3>Create Drop</h3>
+    <p class="modal-sub">Post an outfit thread — or list a 1-of-1 thrift piece for sale.</p>
+    <div class="cart-toggle modal-tabs">
+      <button class="cart-toggle-btn active" id="tabPost">Outfit Post</button>
+      <button class="cart-toggle-btn" id="tabList">List an Item <span class="tab-lock" id="tabLock">🔒 Verified</span></button>
+    </div>
+    <form id="createForm">
+      <label>Caption<textarea id="cfCaption" rows="3" required placeholder="Just dropped: … #nepalithrift #streetwear"></textarea></label>
+      <div class="form-2">
+        <label>Photo
+          <select id="cfImage">
+            <option value="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=900&q=80">Brown jacket · street fit</option>
+            <option value="https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=900&q=80">Folded tees stack</option>
+            <option value="https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=900&q=80">Sneaker close-up</option>
+            <option value="https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?auto=format&fit=crop&w=900&q=80">Thrift rail finds</option>
+            <option value="https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?auto=format&fit=crop&w=900&q=80">Portrait fit</option>
+          </select>
+        </label>
+        <label>Category
+          <select id="cfCategory"><option value="jackets">Jackets</option><option value="tees">Tees</option><option value="cargos">Cargos</option><option value="sneakers">Sneakers</option><option value="local">Local Brands</option><option value="thrift">Thrift Finds</option></select>
+        </label>
+      </div>
+      <div class="form-3 list-only hidden" id="listFields">
+        <label>Item name<input id="cfName" placeholder="Vintage Corduroy Jacket"></label>
+        <label>Price (Rs.)<input id="cfPrice" type="number" min="100" step="50" placeholder="1450"></label>
+        <label>Size<select id="cfSize"><option>S</option><option selected>M</option><option>L</option><option>42 UK</option></select></label>
+      </div>
+      <label class="list-only hidden">Condition (0–10)<input id="cfCond" type="number" min="1" max="10" step="0.5" value="9"></label>
+      <div class="verify-warn hidden" id="listWarn">🛡️ Only <b>Verified Sellers</b> can list paid items. <button type="button" id="warnVerifyBtn">Start verification →</button></div>
+      <button class="btn-black full" id="createSubmit" type="submit">Post to Feed</button>
+    </form>
+  </div>
+</div>
+
+<!-- ═══════════ VERIFY MODAL ═══════════ -->
+<div class="overlay hidden" id="verifyOverlay">
+  <div class="modal">
+    <button class="modal-x" data-close="verifyOverlay">×</button>
+    <div id="verifyFormWrap">
+      <span class="modal-shield">🛡️</span>
+      <h3>Seller Verification</h3>
+      <p class="modal-sub">ID / business proof ra pickup address submit garnus. Platform owner (<b>aashish46ak@gmail.com</b>) le review garera approve garepasi green <b style="color:#10B981">Verified Seller • Escrow Protected</b> checkmark paunuhuncha. Verified sellers matra paid items list garna paunchhan.</p>
+      <form id="verifyForm">
+        <div class="form-2">
+          <label>Shop / brand name<input id="vfShop" required placeholder="aman_thrift"></label>
+          <label>Phone<input id="vfPhone" required placeholder="98XXXXXXXX"></label>
+        </div>
+        <div class="form-2">
+          <label>ID type<select id="vfIdType"><option>Citizenship</option><option>Passport</option><option>Business Registration</option></select></label>
+          <label>ID number<input id="vfId" required placeholder="e.g. 12-01-75-01234"></label>
+        </div>
+        <label>Pickup address<input id="vfAddress" required placeholder="Thamel Marg, Kathmandu 44600"></label>
+        <label class="file-label">Business / ID proof photo
+          <input type="file" id="vfFile" accept="image/*">
+          <span id="vfFileName">Tap to upload — JPG/PNG (admin le review garnechha)</span>
+        </label>
+        <label class="check-row"><input type="checkbox" id="vfAgree" required> I agree items are genuine thrift/local pieces and payouts go through Escrow (<span class="js-fee">5%</span> platform fee on confirmed delivery).</label>
+        <button class="btn-black full" type="submit" id="verifySubmit">Submit for Verification</button>
+      </form>
+    </div>
+    <div id="verifySuccess" class="hidden center-msg">
+      <span class="success-ico" id="verifySuccessIcon">⏳</span><h3 id="verifySuccessTitle">Request Submitted ⏳</h3>
+      <p id="verifySuccessText">Platform admin le review garera approve garepasi Verified Seller badge aauchha.</p>
+      <button class="btn-black" data-close="verifyOverlay">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ CHECKOUT MODAL ═══════════ -->
+<div class="overlay hidden" id="checkoutOverlay">
+  <div class="modal modal-wide">
+    <button class="modal-x" data-close="checkoutOverlay">×</button>
+    <div id="checkoutFormWrap">
+      <h3>Escrow Protected Checkout</h3>
+      <p class="modal-sub">Your payment is held safely by the platform and released to the seller <b>only after you confirm delivery</b> — minus the <span class="js-fee">5%</span> platform fee.</p>
+      <div class="co-grid">
+        <div>
+          <h4 class="co-h">Your outfit</h4><div id="coItems"></div>
+          <div class="totals-box flat">
+            <div class="t-row"><span>Subtotal</span><b id="coSubtotal"></b></div>
+            <div class="t-row"><span>Delivery</span><b id="coDelivery"></b></div>
+            <div class="t-row grand"><span>Total held in escrow</span><b id="coTotal"></b></div>
+            <div class="t-row split fee"><span>Platform fee (<span class="js-fee">5%</span>, seller-side)</span><b id="coFee"></b></div>
+            <div class="t-row split"><span>Seller receives after delivery</span><b id="coSeller"></b></div>
+          </div>
+        </div>
+        <form id="checkoutForm">
+          <h4 class="co-h">Payment &amp; delivery</h4>
+          <div class="pay-options" id="payOptions">
+            <label><input type="radio" name="pay" value="eSewa" checked><span>eSewa</span></label>
+            <label><input type="radio" name="pay" value="Khalti"><span>Khalti</span></label>
+            <label><input type="radio" name="pay" value="Card"><span>Card</span></label>
+          </div>
+          <label>Full name<input id="coName" required value="Aman Thapa"></label>
+          <label>Delivery address<input id="coAddress" required placeholder="Lalitpur — Jhamsikhel, …"></label>
+          <label>Phone<input id="coPhone" required placeholder="98XXXXXXXX"></label>
+          <button class="btn-checkout" type="submit" id="placeOrderBtn">🔒 Pay &amp; Hold in Escrow</button>
+          <p class="escrow-note">Demo checkout — no real money moves.</p>
+        </form>
+      </div>
+    </div>
+    <div id="checkoutSuccess" class="hidden center-msg">
+      <span class="success-ico">🔒</span><h3>Order placed — funds in escrow</h3>
+      <p id="coSuccessText"></p>
+      <div class="timeline">
+        <div class="tl done"><i>✓</i><span>Payment held in Escrow</span></div>
+        <div class="tl"><i>2</i><span>Seller ships your fit</span></div>
+        <div class="tl"><i>3</i><span>You confirm delivery</span></div>
+        <div class="tl"><i>4</i><span><span class="js-fee">5%</span> fee deducted · <span class="js-seller-pct">95%</span> to seller</span></div>
+      </div>
+      <button class="btn-black" id="coDoneBtn">View in Seller Dashboard</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ CALENDAR MODAL ═══════════ -->
+<div class="overlay hidden" id="calendarOverlay">
+  <div class="modal">
+    <button class="modal-x" data-close="calendarOverlay">×</button>
+    <h3>🗓️ Thrift Drop Calendar</h3><p class="modal-sub">Upcoming 1-of-1 drops near you.</p>
+    <div class="drop-row"><span class="drop-date">SAT<b>14</b></span><div><strong>nepal_vintage_thrift — 90s Workwear Drop</strong><small>Thamel, Kathmandu · 11:00 AM · 38 pieces</small></div><button class="btn-secondary sm notify-btn">Notify me</button></div>
+    <div class="drop-row"><span class="drop-date">SUN<b>15</b></span><div><strong>kathmandu_archive — Fleece &amp; Corduroy Restock</strong><small>Jhamsikhel, Lalitpur · 2:00 PM · 22 pieces</small></div><button class="btn-secondary sm notify-btn">Notify me</button></div>
+    <div class="drop-row"><span class="drop-date">WED<b>18</b></span><div><strong>himalayan_threads — Local Brand Collab</strong><small>Patan Dhoka · 12:00 PM · 15 pieces</small></div><button class="btn-secondary sm notify-btn">Notify me</button></div>
+  </div>
+</div>
+
+<!-- ═══════════ AUTH / GOOGLE LOGIN MODAL ═══════════ -->
+<div class="overlay hidden" id="authOverlay">
+  <div class="modal">
+    <button class="modal-x" data-close="authOverlay">×</button>
+    <div class="auth-head">
+      <span class="g-logo big">G</span>
+      <h3>Sign in to threads.thrift</h3>
+      <p class="modal-sub">Google account bata sign in garnus. Account bancha, cart/saved fits save huncha, verified seller apply garna paunuhuncha.</p>
+    </div>
+
+    <div id="googleRealWrap"></div>
+
+    <div id="demoLoginWrap">
+      <button class="google-btn" id="demoAdminBtn" type="button">
+        <img src="https://i.pravatar.cc/60?img=13" alt="">
+        <span><b>Continue as aashish46ak@gmail.com</b><small>👑 Platform Owner — full control (verify, users, listings, escrow, settings)</small></span>
+      </button>
+      <div class="auth-divider"><span>or use another Google account</span></div>
+      <form id="demoLoginForm">
+        <label>Your name<input id="loginName" placeholder="e.g. Bibek Sharma"></label>
+        <label>Google email<input id="loginEmail" type="email" required placeholder="you@gmail.com"></label>
+        <button class="google-btn solid" type="submit"><span class="g-logo">G</span><span><b>Continue with Google</b><small>Demo account-picker — password kahilyai halna pardaina</small></span></button>
+      </form>
+    </div>
+    <p class="auth-note">🔒 Demo login: Google account choose gareko jasto ho, kunai password lagdaina. <b>Real Google Login</b> ko lagi `config.js` ma Google Cloud bata banako <b>GOOGLE_CLIENT_ID</b> halnu — tyo bhayepachi mathiko official Google button aauchha.</p>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
