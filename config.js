@@ -12,5 +12,11 @@ window.TT_CONFIG = {
   GOOGLE_CLIENT_ID: '',
 
   /* true = Client ID nabhako bela demo Google-style account chooser login */
-  DEMO_GOOGLE_LOGIN: true
+  DEMO_GOOGLE_LOGIN: true,
+
+  /* Backend sync (server.js): '' = same-origin /api auto-detect.
+     Backend bhayeko origin (localhost:8125 / tunnel link) ma server mode on huncha,
+     GitHub Pages jasto static hosting ma backend nabhaye local mode ma fall back huncha. */
+  SERVER_SYNC: true,
+  API_BASE: ''
 };

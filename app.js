@@ -83,7 +83,7 @@ function seedDB(){
   const listings = clone(SEED_PRODUCTS).map(p => ({...p, sellerEmail: emailOf(p.seller), status:'live', featured:false}));
   const posts = clone(SEED_POSTS).map(p => ({...p, userEmail: emailOf(p.user)}));
   return {
-    users, listings, posts,
+    version:1, users, listings, posts,
     orders: [
       {id:'TT-1042', seller:'kathmandu_archive', sellerEmail:emailOf('kathmandu_archive'), buyerEmail:'aman.thapa@gmail.com', buyerName:'Aman Thapa', items:['Washed Black Baggy Jeans','Vintage Band Tee — Washed'], subtotal:2600, delivery:150, total:2750, feePct:5, status:'pending', date:'Dec 10'}
     ],
@@ -107,13 +107,13 @@ function seedDB(){
 function loadDB(){
   try {
     const raw = localStorage.getItem(DB_KEY);
-    if(raw){ const db = JSON.parse(raw); if(db && db.users && db.listings && db.posts && db.settings) return db; }
+    if(raw){ const db = JSON.parse(raw); if(db && db.users && db.listings && db.posts && db.settings){ db.version = db.version || 1; return db; } }
   } catch(e){ /* corrupted → reseed */ }
   const db = seedDB(); try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch(e){}
   return db;
 }
-const DB = loadDB();
-function saveDB(){ try { localStorage.setItem(DB_KEY, JSON.stringify(DB)); } catch(e){} }
+let DB = loadDB();
+function saveDB(){ try { localStorage.setItem(DB_KEY, JSON.stringify(DB)); } catch(e){} queueServerPush(); }
 function logActivity(text){ DB.activity.unshift({text, at:todayStr(), by:(currentUser() && currentUser().email) || 'system'}); DB.activity = DB.activity.slice(0,80); saveDB(); }
 
 /* ── user helpers ── */
@@ -765,7 +765,7 @@ function makeHandle(name, email){
   while(DB.users.some(u => u.handle === h)) h = base + n++;
   return h;
 }
-function loginWithGoogleProfile(profile){
+function loginWithGoogleProfile(profile, opts){
   const email = normEmail(profile.email);
   if(!email){ toast('Google account bata email aayena'); return; }
   let user = userByEmail(email);
@@ -787,8 +787,10 @@ function loginWithGoogleProfile(profile){
   renderFeed(); renderShop(); renderReels(); renderDashboard(); if(user.role==='admin') renderAdmin();
   closeOverlay('authOverlay');
   toast(user.role==='admin' ? `👑 Welcome Owner ${user.name} — full platform control active` : `✓ Welcome ${user.name} (@${user.handle})`);
+  if(serverMode && !(opts && opts.skipServer)) serverAuth(profile).catch(()=>{});
 }
 function logout(){
+  try{ localStorage.removeItem('tt_token'); }catch(e){}
   saveCart();
   DB.sessionEmail = null; saveDB();
   bindSeller(); loadCartForUser(); applyAuthUI();
@@ -849,6 +851,18 @@ function initGoogleGIS(){
   const tryInit = () => {
     if(!window.google || !window.google.accounts || !window.google.accounts.id){ setTimeout(tryInit, 300); return; }
     google.accounts.id.initialize({ client_id: cid, callback: async resp => {
+      if(serverMode){
+        try {
+          const r = await fetch(apiBase() + '/api/auth/google', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({credential:resp.credential})});
+          const d = await r.json();
+          if(r.ok && d.token && d.user){
+            try{ localStorage.setItem('tt_token', d.token); }catch(e){}
+            loginWithGoogleProfile({email:d.user.email, name:d.user.name, picture:d.user.avatar}, {skipServer:true});
+            pushStateToServer().catch(()=>{});
+            return;
+          }
+        } catch(e){}
+      }
       try {
         const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(resp.credential));
         const d = await r.json();
@@ -862,6 +876,57 @@ function initGoogleGIS(){
     if(wrap) google.accounts.id.renderButton(wrap, {theme:'outline', size:'large', width:320});
   };
   tryInit();
+}
+/* ── Backend sync (server.js) — backend nabhaye silent local mode ── */
+let serverMode = false, serverPushTimer = null, serverPushInFlight = false;
+const apiBase = () => (((window.TT_CONFIG && window.TT_CONFIG.API_BASE) || '') + '').replace(/\/$/,'');
+const authToken = () => { try { return localStorage.getItem('tt_token') || ''; } catch(e){ return ''; } };
+function queueServerPush(){ if(!serverMode) return; clearTimeout(serverPushTimer); serverPushTimer = setTimeout(()=>pushStateToServer().catch(()=>{}), 700); }
+async function pushStateToServer(){
+  if(!serverMode || serverPushInFlight) return;
+  const token = authToken(); if(!token) return;
+  serverPushInFlight = true;
+  try {
+    const r = await fetch(apiBase() + '/api/state', {method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer ' + token}, body:JSON.stringify({db:{...DB, sessionEmail:null}})});
+    if(r.ok){ const d = await r.json(); if(d.version){ DB.version = d.version; try{ localStorage.setItem(DB_KEY, JSON.stringify(DB)); }catch(e){} } }
+  } catch(e){}
+  serverPushInFlight = false;
+}
+async function serverAuth(profile){
+  const r = await fetch(apiBase() + '/api/auth/google', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({profile:{email:profile.email, name:profile.name, picture:profile.picture}})});
+  if(!r.ok) return;
+  const d = await r.json();
+  if(d.token){ try{ localStorage.setItem('tt_token', d.token); }catch(e){} }
+  await pushStateToServer();
+}
+async function initServerSync(){
+  if(window.TT_CONFIG && window.TT_CONFIG.SERVER_SYNC === false) return;
+  try {
+    const h = await fetch(apiBase() + '/api/health', {signal: AbortSignal.timeout(1600)});
+    if(!h.ok) return;
+    serverMode = true;
+    const token = authToken();
+    let meEmail = null;
+    if(token){
+      try {
+        const mr = await fetch(apiBase() + '/api/me', {headers:{Authorization:'Bearer ' + token}, signal: AbortSignal.timeout(2500)});
+        if(mr.ok){ const md = await mr.json(); if(md.user) meEmail = md.user.email; }
+        else { try{ localStorage.removeItem('tt_token'); }catch(e){} }
+      } catch(e){}
+    }
+    const sr = await fetch(apiBase() + '/api/state', {signal: AbortSignal.timeout(3000)});
+    if(!sr.ok) return;
+    const sd = await sr.json();
+    if(sd.db && Array.isArray(sd.db.users) && sd.db.users.length && Array.isArray(sd.db.listings) && sd.db.listings.length){
+      if(token && meEmail) sd.db.sessionEmail = meEmail;
+      DB = sd.db; DB.version = sd.version || DB.version || 1;
+      try{ localStorage.setItem(DB_KEY, JSON.stringify(DB)); }catch(e){}
+      bindSeller(); loadCartForUser(); applySettingsUI(); applyAuthUI();
+      renderFeed(); renderShop(); renderReels(); renderDashboard();
+      if(isAdmin()) renderAdmin();
+      updateBadges();
+    }
+  } catch(e){ serverMode = false; }
 }
 on('signInBtn','click', openLogin);
 on('logoutBtn','click', logout);
@@ -951,6 +1016,38 @@ on('adminSettingsForm','submit', e => {
   toast('✓ Settings save bhayo — sabai view ma apply bhayo');
 });
 
+/* ── Admin data backup: export / import (device-to-device transfer) ── */
+on('exportDataBtn','click', ()=>{
+  if(!isAdmin()){ toast('⛔ Export garna owner login garnus'); return; }
+  const blob = new Blob([JSON.stringify(DB, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'threads-thrift-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 3000);
+  logActivity('Owner exported full data backup (JSON)');
+  toast('⬇ Backup download bhayo — arko device ma Import garnus');
+});
+on('importDataInput','change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  if(!isAdmin()){ toast('⛔ Import garna owner login garnus'); e.target.value=''; return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const imported = JSON.parse(reader.result);
+      if(!imported.users || !imported.listings || !imported.posts || !imported.settings) throw new Error('invalid backup');
+      const keepEmail = DB.sessionEmail;
+      DB = imported; DB.sessionEmail = keepEmail; DB.version = DB.version || 1;
+      saveDB(); bindSeller(); loadCartForUser(); applySettingsUI(); applyAuthUI();
+      renderFeed(); renderShop(); renderReels(); renderDashboard(); renderAdmin();
+      logActivity('Owner imported data backup (JSON)');
+      toast('✓ Backup import bhayo — data replace bhayo');
+    } catch(err){ toast('✕ Import fail — sahi threads.thrift backup file chhaina'); }
+  };
+  reader.readAsText(f);
+  e.target.value = '';
+});
+
 /* ════════ INIT ════════ */
 bindSeller();
 loadCartForUser();
@@ -958,3 +1055,4 @@ applySettingsUI();
 applyAuthUI();
 renderFeed(); renderShop(); renderReels(); renderDashboard(); updateBadges();
 initGoogleGIS();
+initServerSync().catch(()=>{});
